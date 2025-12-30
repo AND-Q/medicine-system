@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.medicine.mapper.MedicineMapper">
+
+    <sql id="selectMedicineVo">
+        select medicine_id, medicine_name, category, specification, manufacturer, approval_number, ingredients,
+               indications, dosage, adverse_reactions, contraindications, precautions, price, stock,
+               production_date, expiration_date, storage_conditions, remark, create_by, create_time,
+               update_by, update_time, del_flag
+        from medicine
+    </sql>
+
+    <select id="selectMedicineList" resultType="com.ruoyi.medicine.domain.Medicine">
+        <include refid="selectMedicineVo"/>
+        <where>
+            del_flag = 0
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (medicine_name like concat('%', #{query.keyword}, '%')
+                OR ingredients like concat('%', #{query.keyword}, '%'))
+            </if>
+            <if test="query.category != null">
+                AND category = #{query.category}
+            </if>
+            <if test="query.manufacturer != null and query.manufacturer != ''">
+                AND manufacturer = #{query.manufacturer}
+            </if>
+            <if test="query.stockStatus != null">
+                <if test="query.stockStatus == 0">
+                    AND stock = 0
+                </if>
+                <if test="query.stockStatus == 1">
+                    AND stock > 0 AND stock &lt;= 10
+                </if>
+                <if test="query.stockStatus == 2">
+                    AND stock > 10
+                </if>
+            </if>
+            <if test="query.beginDate != null and query.beginDate != ''">
+                AND date_format(create_time,'%y%m%d') &gt;= date_format(#{query.beginDate},'%y%m%d')
+            </if>
+            <if test="query.endDate != null and query.endDate != ''">
+                AND date_format(create_time,'%y%m%d') &lt;= date_format(#{query.endDate},'%y%m%d')
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+    
+    <select id="selectExpiringMedicines" resultType="com.ruoyi.medicine.domain.Medicine">
+        <include refid="selectMedicineVo"/>
+        where del_flag = 0 and stock > 0 and expiration_date &lt;= #{expirationDate}
+        order by expiration_date asc
+    </select>
+    
+</mapper> 
